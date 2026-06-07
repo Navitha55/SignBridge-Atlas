@@ -1,0 +1,13 @@
+{
+  "name": "signbridge-atlas",
+  "version": "1.0.0",
+  "description": "Production-grade browser-based accessibility system for sign language recognition and voice navigation.",
+  "keywords": ["accessibility", "sign-language", "mediapipe", "web-speech-api", "a11y"],
+  "author": "",
+  "license": "MIT",
+  "scripts": {
+    "dev": "npx serve . --cors -p 3000",
+    "start": "npm run dev"
+  },
+  "devDependencies": {}
+}

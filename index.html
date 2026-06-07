@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en" data-contrast="normal" data-mode="">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="SignBridge Atlas — A production-grade browser-based accessibility system supporting real-time sign language recognition and voice navigation. Privacy-first, mode-isolated, and deployable as a static site." />
+  <meta name="theme-color" content="#08080f" />
+  <title>SignBridge Atlas — Accessibility System</title>
+
+  <!-- Open Graph -->
+  <meta property="og:title" content="SignBridge Atlas" />
+  <meta property="og:description" content="Sign Language Recognition &amp; Voice Navigation Accessibility System" />
+  <meta property="og:type" content="website" />
+
+  <!-- Favicon (emoji) -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌉</text></svg>" />
+
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="style.css" />
+
+  <!-- MediaPipe Hands (CDN — loaded before ES modules) -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4/hands.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils@0.3/camera_utils.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils@0.3/drawing_utils.js" crossorigin="anonymous"></script>
+</head>
+
+<body>
+
+<!-- ════════════════════════════════════════════
+     RECOVERY BANNER (fixed, always on top)
+     ════════════════════════════════════════════ -->
+<div id="recovery-banner" role="alert" aria-live="assertive">
+  <span id="recovery-msg">Reconnecting…</span>
+</div>
+
+<!-- ════════════════════════════════════════════
+     SCREEN 1 — PERMISSION GATEWAY
+     ════════════════════════════════════════════ -->
+<section id="screen-gateway" class="screen screen--active" role="main" aria-labelledby="gateway-heading">
+
+  <div class="gateway-container">
+
+    <!-- Brand -->
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true">🌉</div>
+      <h1 class="brand-title" id="gateway-heading">SignBridge Atlas</h1>
+      <p class="brand-subtitle">Accessibility System v1.0</p>
+    </div>
+
+    <!-- Permission Card -->
+    <div class="gateway-card" role="region" aria-label="Permission Request">
+      <h2>Enable Access</h2>
+      <p>SignBridge Atlas needs access to your camera and microphone to enable its accessibility features. Permissions are used only when a mode is active.</p>
+
+      <div class="permission-list" role="list">
+
+        <!-- Camera Permission -->
+        <div class="permission-item" id="perm-camera-item" data-state="pending" role="listitem">
+          <div class="perm-icon-wrap" aria-hidden="true">📷</div>
+          <div class="perm-info">
+            <strong>Camera</strong>
+            <span>Required for Sign Language Recognition</span>
+          </div>
+          <div id="perm-camera-status" class="perm-status perm-status--pending" aria-live="polite">
+            <span class="perm-icon">⏳</span><span>Pending</span>
+          </div>
+        </div>
+
+        <!-- Microphone Permission -->
+        <div class="permission-item" id="perm-mic-item" data-state="pending" role="listitem">
+          <div class="perm-icon-wrap" aria-hidden="true">🎤</div>
+          <div class="perm-info">
+            <strong>Microphone</strong>
+            <span>Required for Voice Navigation</span>
+          </div>
+          <div id="perm-mic-status" class="perm-status perm-status--pending" aria-live="polite">
+            <span class="perm-icon">⏳</span><span>Pending</span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Error Panel -->
+      <div id="gateway-error" class="gateway-error" role="alert">
+        <span id="gateway-error-msg">Permission denied.</span>
+      </div>
+
+      <!-- Actions -->
+      <button id="btn-grant-permissions" class="btn btn-primary" type="button" aria-describedby="gateway-heading">
+        🔓 Grant Permissions
+      </button>
+      <button id="btn-retry-permissions" class="btn btn-secondary" type="button" style="display:none;">
+        🔄 Retry
+      </button>
+    </div>
+
+    <!-- Privacy Note -->
+    <p style="font-size:0.75rem;color:var(--color-text-muted);text-align:center;max-width:380px;line-height:1.6;">
+      🔐 <strong style="color:var(--color-text-secondary);">Privacy First:</strong>
+      All processing happens locally in your browser. No video or audio is ever transmitted to any server.
+    </p>
+
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════
+     SCREEN 2 — MODE SELECTOR
+     ════════════════════════════════════════════ -->
+<section id="screen-mode-select" class="screen" role="main" aria-labelledby="mode-select-heading">
+
+  <div class="mode-select-header">
+    <div class="logo-sm" aria-hidden="true">🌉</div>
+    <h1 id="mode-select-heading">Choose Your Mode</h1>
+    <p>Select how you want to interact. Only the required hardware will activate.</p>
+  </div>
+
+  <div class="mode-cards" role="list">
+
+    <!-- Sign Language Mode Card -->
+    <article id="card-sign-mode" class="mode-card mode-card--sign" role="listitem button" tabindex="0"
+             aria-label="Activate Sign Language Mode" aria-describedby="sign-mode-desc">
+
+      <div class="card-icon" aria-hidden="true">👋</div>
+
+      <div>
+        <h2 class="card-title">Sign Language</h2>
+        <p id="sign-mode-desc" class="card-desc">
+          Real-time hand gesture recognition using your webcam and MediaPipe Hands AI.
+          No microphone required.
+        </p>
+      </div>
+
+      <ul class="card-features" aria-label="Features">
+        <li>9 supported gestures</li>
+        <li>Multi-frame stabilization</li>
+        <li>Confidence scoring</li>
+        <li>Auto camera recovery</li>
+        <li>Skeleton overlay rendering</li>
+      </ul>
+
+      <div class="card-cta">
+        <span class="card-cta-text">Activate Sign Mode</span>
+        <div class="card-arrow" aria-hidden="true">→</div>
+      </div>
+    </article>
+
+    <!-- Voice Navigation Mode Card -->
+    <article id="card-voice-mode" class="mode-card mode-card--voice" role="listitem button" tabindex="0"
+             aria-label="Activate Voice Navigation Mode" aria-describedby="voice-mode-desc">
+
+      <div class="card-icon" aria-hidden="true">🎤</div>
+
+      <div>
+        <h2 class="card-title">Voice Navigation</h2>
+        <p id="voice-mode-desc" class="card-desc">
+          Continuous voice command recognition using the Web Speech API.
+          Intent-based matching with smart noise filtering.
+        </p>
+      </div>
+
+      <ul class="card-features" aria-label="Features">
+        <li>25+ voice intents</li>
+        <li>1.5s debounce protection</li>
+        <li>Noise filtering</li>
+        <li>Auto mic recovery</li>
+        <li>Accessibility actions</li>
+      </ul>
+
+      <div class="card-cta">
+        <span class="card-cta-text">Activate Voice Mode</span>
+        <div class="card-arrow" aria-hidden="true">→</div>
+      </div>
+    </article>
+
+  </div>
+
+</section>
+
+<!-- ════════════════════════════════════════════
+     SCREEN 3 — DASHBOARD
+     ════════════════════════════════════════════ -->
+<section id="screen-dashboard" class="screen" role="main" aria-labelledby="dash-mode-label">
+
+  <!-- Header -->
+  <header class="dash-header">
+    <div class="dash-logo-sm" aria-hidden="true">🌉</div>
+    <span class="dash-brand">SignBridge Atlas</span>
+
+    <div class="dash-mode-badge" aria-live="polite">
+      <span id="dash-mode-icon" aria-hidden="true">👋</span>
+      <span id="dash-mode-label">Sign Language Mode</span>
+    </div>
+
+    <div class="dash-spacer"></div>
+
+    <!-- Status Indicator -->
+    <div class="dash-status" aria-live="polite" aria-label="System status">
+      <div id="status-dot" class="status-dot" data-state="idle" aria-hidden="true"></div>
+      <span id="status-label">Initializing…</span>
+    </div>
+
+    <!-- Controls -->
+    <div class="dash-controls">
+      <button id="btn-contrast-toggle" class="btn btn-icon" type="button"
+              title="Toggle High Contrast" aria-pressed="false" aria-label="Toggle high contrast mode">
+        ◑
+      </button>
+      <button id="btn-switch-mode" class="btn btn-secondary" type="button"
+              aria-label="Switch accessibility mode">
+        ⇄ Switch Mode
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Dashboard Layout -->
+  <div class="dash-main">
+
+    <!-- ── LEFT: Feed Panel ── -->
+    <div class="feed-panel">
+      <span class="feed-label">Live Feed</span>
+
+      <!-- SIGN MODE PANEL -->
+      <div id="panel-sign" class="mode-panel" aria-label="Sign Language Camera Feed">
+
+        <!-- Video + Canvas overlay -->
+        <div class="video-wrapper">
+          <video id="sign-video" autoplay muted playsinline aria-label="Camera feed for gesture recognition"></video>
+          <canvas id="sign-canvas" width="640" height="480" aria-hidden="true"></canvas>
+          <span class="video-overlay-label">MediaPipe Hands — Live</span>
+        </div>
+
+        <!-- Camera HW Status -->
+        <div id="camera-hw-status" class="hw-status-bar" data-state="idle" aria-live="polite">
+          <div class="hw-dot" aria-hidden="true"></div>
+          <span class="hw-label">Camera Off</span>
+        </div>
+
+        <!-- Gesture Reference Grid -->
+        <div class="panel-section" style="padding: var(--space-4);">
+          <div class="panel-section-title">Gesture Reference</div>
+          <div class="gesture-reference" role="list" aria-label="Supported gestures">
+            <div class="gesture-chip" role="listitem"><span class="gesture-chip-emoji">👋</span><span class="gesture-chip-name">Hello</span></div>
+            <div class="gesture-chip" role="listitem"><span class="gesture-chip-emoji">✋</span><span class="gesture-chip-name">Stop</span></div>
+            <div class="gesture-chip" role="listitem"><span class="gesture-chip-emoji">✌️</span><span class="gesture-chip-name">Next</span></div>
+            <div class="gesture-chip" role="listitem"><span class="gesture-chip-emoji">👍</span><span class="gesture-chip-name">Yes</span></div>
+            <div class="gesture-chip" role="listitem"><span class="gesture-chip-emoji">👎</span><span class="gesture-chip-name">No</span></div>
+            <div class="gesture-chip" role="listitem"><span class="gesture-chip-emoji">☝️</span><span class="gesture-chip-name">Select</span></div>
+            <div class="gesture-chip" role="listitem"><span class="gesture-chip-emoji">⬅️</span><span class="gesture-chip-name">Back</span></div>
+            <div class="gesture-chip" role="listitem"><span class="gesture-chip-emoji">➡️</span><span class="gesture-chip-name">Forward</span></div>
+            <div class="gesture-chip" role="listitem"><span class="gesture-chip-emoji">🤏</span><span class="gesture-chip-name">Zoom</span></div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- VOICE MODE PANEL -->
+      <div id="panel-voice" class="mode-panel" aria-label="Voice Navigation Panel">
+
+        <!-- Mic + Waveform Visual -->
+        <div class="voice-visual">
+          <div class="mic-icon-large" aria-hidden="true">🎤</div>
+
+          <div id="waveform" aria-hidden="true">
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+            <div class="wave-bar"></div>
+          </div>
+
+          <p id="voice-transcript" class="voice-transcript-display" aria-live="polite" aria-label="Voice transcript">
+            Listening…
+          </p>
+        </div>
+
+        <!-- Mic HW Status -->
+        <div id="mic-hw-status" class="hw-status-bar" data-state="idle" aria-live="polite">
+          <div class="hw-dot" aria-hidden="true"></div>
+          <span class="hw-label">Mic Off</span>
+        </div>
+
+        <!-- Voice Commands Reference -->
+        <div class="panel-section" style="padding: var(--space-4);">
+          <div class="panel-section-title">Say These Commands</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-2);">
+            <div style="font-size:0.72rem;color:var(--color-text-muted);line-height:1.8;">
+              <div>🔼 "Scroll up"</div>
+              <div>🔽 "Scroll down"</div>
+              <div>⬅️ "Go back"</div>
+              <div>➡️ "Go forward"</div>
+              <div>⏹️ "Stop"</div>
+              <div>▶️ "Resume"</div>
+            </div>
+            <div style="font-size:0.72rem;color:var(--color-text-muted);line-height:1.8;">
+              <div>🔤 "Increase font"</div>
+              <div>🌙 "Dark mode"</div>
+              <div>◑ "High contrast"</div>
+              <div>✅ "Confirm"</div>
+              <div>🔍 "Zoom in"</div>
+              <div>🔎 "Zoom out"</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- ── RIGHT: Status Panel ── -->
+    <aside class="status-panel" aria-label="Detection Status">
+
+      <!-- Detection Section -->
+      <div class="panel-section">
+        <div class="panel-section-title">Detected</div>
+        <div id="detection-name" aria-live="polite" aria-label="Detected gesture or intent">—</div>
+        <div id="detection-sub" aria-live="polite">Awaiting detection…</div>
+
+        <!-- Voice Intent Badge (voice mode only) -->
+        <div id="voice-intent-badge" aria-live="polite" style="display:none;" aria-label="Voice intent">—</div>
+      </div>
+
+      <!-- Confidence Section -->
+      <div class="panel-section">
+        <div class="panel-section-title">Confidence</div>
+        <div class="confidence-container">
+          <div class="confidence-header">
+            <span class="confidence-label">Score</span>
+            <span id="confidence-val" aria-live="polite">0%</span>
+          </div>
+          <div class="confidence-track" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-label="Detection confidence">
+            <div id="confidence-fill" data-level="low"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Last Action Section -->
+      <div class="panel-section">
+        <div class="panel-section-title">Last Action</div>
+        <div class="last-action-container">
+          <div id="last-action" aria-live="polite" aria-label="Last executed action">—</div>
+        </div>
+      </div>
+
+      <!-- History Section -->
+      <div class="panel-section" style="flex:1;">
+        <div class="panel-section-title">History</div>
+        <ul id="history-list" aria-label="Recent detection history" aria-live="polite">
+          <li class="history-item">
+            <span class="history-text" style="color:var(--color-text-muted);font-style:italic;">No detections yet</span>
+          </li>
+        </ul>
+      </div>
+
+    </aside>
+
+  </div>
+</section>
+
+<!-- ════════════════════════════════════════════
+     Keyboard: mode cards accessible via Enter/Space
+     ════════════════════════════════════════════ -->
+<script>
+  document.addEventListener('keydown', (e) => {
+    const card = e.target.closest('[role="listitem button"]');
+    if (card && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      card.click();
+    }
+  });
+
+  // Show voice intent badge only in voice mode
+  const observer = new MutationObserver(() => {
+    const mode = document.documentElement.getAttribute('data-mode');
+    const badge = document.getElementById('voice-intent-badge');
+    if (badge) badge.style.display = mode === 'voice' ? 'inline-block' : 'none';
+  });
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-mode'] });
+</script>
+
+<!-- App Entry Point (ES Module) -->
+<script type="module" src="app.js"></script>
+
+</body>
+</html>
